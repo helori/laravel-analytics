@@ -105,7 +105,7 @@ public function handle(Request $request, Closure $next)
 
 Set `exclude_authenticated` to `false` to count the logged-in users too.
 
-The table can be one the app already has, given by `table`: the package's migration leaves an existing table untouched, it must have the package's columns (see the migration) and may have more. Migrations of later versions only add columns to the configured table, and skip the ones it already has.
+The table can be one the app already has, given by `table`: the package's migration leaves an existing table untouched, it must have the package's columns (see the migration) and may have more. Migrations of later versions only add columns to the configured table, and skip the ones it already has. Rolling back the package's migration never drops a table that has columns of its own: only the table the package created.
 
 ## In the app's dashboard
 

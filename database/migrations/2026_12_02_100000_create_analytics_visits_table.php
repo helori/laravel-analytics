@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    // Columns this migration creates
+    const COLUMNS = [
+        'id', 'token', 'visitor_id', 'started_at', 'last_seen_at', 'confirmed_at', 'pageviews',
+        'entry_path', 'referrer_host', 'source', 'campaign', 'device_type', 'os_name', 'client_name',
+    ];
+
     public function getConnection(): ?string
     {
         return config('analytics.connection');
@@ -44,8 +50,22 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Drops the table only when it is the one this migration created: an app's own table,
+     * kept by up(), has more columns, and is left with its data.
+     */
     public function down(): void
     {
-        Schema::dropIfExists(config('analytics.table'));
+        $schema = Schema::connection($this->getConnection());
+        $table = config('analytics.table');
+
+        if(!$schema->hasTable($table)){
+            return;
+        }
+        if(array_diff($schema->getColumnListing($table), self::COLUMNS)){
+            return;
+        }
+
+        $schema->drop($table);
     }
 };

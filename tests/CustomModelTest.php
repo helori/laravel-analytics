@@ -9,7 +9,10 @@ use Helori\LaravelAnalytics\Tracker;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * An app's own visit model, and its own middleware adding its data to the visit
@@ -75,6 +78,32 @@ class CustomModelTest extends TestCase
             ->get('/app-page');
 
         $this->assertSame(1, AppVisit::count());
+    }
+
+    public function test_rolling_back_keeps_an_app_table_and_drops_the_package_one(): void
+    {
+        $migration = require __DIR__.'/../database/migrations/2026_12_02_100000_create_analytics_visits_table.php';
+
+        // An app's table: the package's columns and its own
+        config(['analytics.table' => 'app_visits']);
+        Schema::create('app_visits', function(Blueprint $table){
+            $table->id();
+            $table->uuid('token')->unique();
+            $table->string('ip')->nullable();
+        });
+        DB::table('app_visits')->insert(['token' => fake()->uuid(), 'ip' => '127.0.0.1']);
+
+        $migration->up();
+        $migration->down();
+        $this->assertSame(1, DB::table('app_visits')->count());
+        Schema::drop('app_visits');
+
+        // The package's own table
+        config(['analytics.table' => 'analytics_visits']);
+        $migration->down();
+        $this->assertFalse(Schema::hasTable('analytics_visits'));
+        $migration->up();
+        $this->assertTrue(Schema::hasTable('analytics_visits'));
     }
 
     public function test_a_page_that_is_not_counted_gives_no_visit(): void
