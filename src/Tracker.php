@@ -3,6 +3,7 @@
 namespace Helori\LaravelAnalytics;
 
 use DeviceDetector\ClientHints;
+use DeviceDetector\Cache\LaravelCache;
 use DeviceDetector\DeviceDetector;
 use Helori\LaravelAnalytics\Models\Visit;
 use Illuminate\Http\Request;
@@ -139,6 +140,9 @@ class Tracker
             return null;
         }
         $dd = new DeviceDetector($userAgent, ClientHints::factory($request->server->all()));
+        // Without a cache, the detector parses its YAML rules on every new visit: about 0.5 s,
+        // several seconds on a small server, paid by every bot since bots keep no cookie
+        $dd->setCache(new LaravelCache());
         $dd->parse();
         if($dd->isBot()){
             return null;

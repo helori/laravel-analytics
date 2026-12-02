@@ -69,6 +69,8 @@ configureAnalytics({ visitCookie: 'my_visit', optOutCookie: 'my_no_stats', confi
 confirmVisit();
 ```
 
+The device detection rules are kept in the app's default cache store: use a persistent one (`file`, `database`, `redis`…), not `array`, or each new visit parses them again (about half a second).
+
 ## Extending the visits
 
 An app can keep more about its visits (its own columns, relations) with a subclass of the visit model:
