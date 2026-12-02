@@ -1,0 +1,48 @@
+{
+    "name": "helori/laravel-analytics",
+    "description": "Privacy-friendly visit analytics for Laravel: no IP stored, bots set aside, visits confirmed by the page's JavaScript, and a token-protected API",
+    "keywords": ["laravel", "analytics", "visits", "privacy", "bots"],
+    "license": "MIT",
+    "homepage": "https://github.com/helori/laravel-analytics",
+    "authors": [
+        {
+            "name": "Helori Lanos",
+            "email": "helori@algoart.fr",
+            "homepage": "https://algoart.fr"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^11.0|^12.0|^13.0",
+        "illuminate/database": "^11.0|^12.0|^13.0",
+        "illuminate/http": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0",
+        "matomo/device-detector": "^6.5"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Helori\\LaravelAnalytics\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Helori\\LaravelAnalytics\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Helori\\LaravelAnalytics\\AnalyticsServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
