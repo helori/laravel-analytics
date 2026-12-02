@@ -74,15 +74,19 @@ class Period
     }
 
     /**
-     * One aggregate per bucket, over every bucket of the period
+     * One aggregate per bucket, over every bucket of the period (0 when a bucket has no row).
+     * Integers, or floats rounded to $decimals when given.
      */
-    public function series(Builder $query, string $column, string $aggregate = 'COUNT(*)'): array
+    public function series(Builder $query, string $column, string $aggregate = 'COUNT(*)', ?int $decimals = null): array
     {
         $bucket = $this->bucket($column, $query->getConnection()->getDriverName());
         $values = $query->reorder()
             ->selectRaw("$bucket as b, $aggregate as v")
             ->groupByRaw($bucket)
             ->pluck('v', 'b');
-        return array_map(fn($b) => (int) ($values[$b] ?? 0), $this->buckets());
+        return array_map(
+            fn($b) => $decimals === null ? (int) ($values[$b] ?? 0) : round((float) ($values[$b] ?? 0), $decimals),
+            $this->buckets(),
+        );
     }
 }

@@ -143,12 +143,18 @@ When it is not set, `MONITORING_TOKEN` is used: an app that also installs [helor
 {
   "app": {"name": "My App", "env": "production", "url": "https://example.com", "timezone": "Europe/Paris"},
   "from": "2026-11-01", "to": "2026-11-30", "unit": "day",
-  "totals": {"visits": 1200, "visitors": 950, "pageviews": 3100, "unconfirmed": 340},
-  "series": {"labels": ["2026-11-01", "…"], "visits": [40, "…"], "visitors": [32, "…"]}
+  "totals": {"visits": 1200, "visitors": 950, "pageviews": 3100, "pages_per_visit": 2.58, "duration": 154, "unconfirmed": 340},
+  "series": {
+    "labels": ["2026-11-01", "…"],
+    "visits": [40, "…"], "visitors": [32, "…"], "pageviews": [101, "…"],
+    "pages_per_visit": [2.53, "…"], "duration": [148, "…"]
+  }
 }
 ```
 
 `visitors` counts distinct visitors each day: the hash changes every day, so a visitor coming back on another day counts again.
+
+`duration` is the average time, in seconds, from the first page of a visit to its last one, over the visits that saw more than one page: the time spent on the last page is unknown, so a one-page visit has no duration and would only pull the average towards 0.
 
 ### `GET /api/analytics/breakdown?dimension=source&limit=10`
 

@@ -42,7 +42,7 @@ class ApiTest extends TestCase
 
     public function test_summary_counts_confirmed_visits_per_day(): void
     {
-        $this->visit('2026-12-01 09:00', ['visitor_id' => 'alice', 'pageviews' => 3]);
+        $this->visit('2026-12-01 09:00', ['visitor_id' => 'alice', 'pageviews' => 3, 'last_seen_at' => Carbon::parse('2026-12-01 09:02', 'Europe/Paris')]);
         $this->visit('2026-12-01 18:00', ['visitor_id' => 'alice']);
         $this->visit('2026-12-02 00:30', ['visitor_id' => 'bob']); // Paris day, 23:30 UTC the day before
         $this->visit('2026-12-02 10:00', ['confirmed_at' => null]); // bot posing as a browser
@@ -53,10 +53,13 @@ class ApiTest extends TestCase
         $response->assertJsonPath('from', '2026-11-30')
             ->assertJsonPath('to', '2026-12-02')
             ->assertJsonPath('unit', 'day')
-            ->assertJsonPath('totals', ['visits' => 3, 'visitors' => 2, 'pageviews' => 5, 'unconfirmed' => 1])
+            ->assertJsonPath('totals', ['visits' => 3, 'visitors' => 2, 'pageviews' => 5, 'pages_per_visit' => 1.67, 'duration' => 120, 'unconfirmed' => 1])
             ->assertJsonPath('series.labels', ['2026-11-30', '2026-12-01', '2026-12-02'])
             ->assertJsonPath('series.visits', [0, 2, 1])
             ->assertJsonPath('series.visitors', [0, 1, 1])
+            ->assertJsonPath('series.pageviews', [0, 4, 1])
+            ->assertJsonPath('series.pages_per_visit', [0, 2, 1])
+            ->assertJsonPath('series.duration', [0, 120, 0])
             ->assertJsonPath('app.timezone', 'Europe/Paris');
     }
 

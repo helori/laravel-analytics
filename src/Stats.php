@@ -39,7 +39,35 @@ class Stats
     }
 
     /**
+     * SQL expression of a visit's duration in seconds: from its first page to its last one.
+     * The time spent on the last page is unknown, so a one-page visit lasts 0 s.
+     */
+    public static function durationExpression(string $driver): string
+    {
+        return match($driver){
+            'pgsql' => 'EXTRACT(EPOCH FROM (last_seen_at - started_at))',
+            'mysql', 'mariadb' => 'TIMESTAMPDIFF(SECOND, started_at, last_seen_at)',
+            'sqlite' => "(julianday(last_seen_at) - julianday(started_at)) * 86400",
+            default => throw new \RuntimeException("Unsupported database driver: $driver"),
+        };
+    }
+
+    /**
+     * The confirmed visits of the period that saw more than one page: the only ones with a known duration
+     */
+    protected function timedVisits(): Builder
+    {
+        return $this->visits()->where('pageviews', '>', 1);
+    }
+
+    protected function averageDuration(): string
+    {
+        return 'AVG('.self::durationExpression($this->visits()->getConnection()->getDriverName()).')';
+    }
+
+    /**
      * visits, visitors (distinct each day: the visitor hash changes every day), pageviews,
+     * pages_per_visit, duration (average seconds of the visits that saw more than one page),
      * and unconfirmed: visits recorded but never confirmed, bots posing as browsers
      */
     public function totals(): array
@@ -47,17 +75,21 @@ class Stats
         $totals = $this->visits()
             ->selectRaw('COUNT(*) as visits, COUNT(DISTINCT visitor_id) as visitors, SUM(pageviews) as pageviews')
             ->first();
+        $duration = $this->timedVisits()->selectRaw($this->averageDuration().' as v')->value('v');
 
         return [
             'visits' => (int) $totals->visits,
             'visitors' => (int) $totals->visitors,
             'pageviews' => (int) $totals->pageviews,
+            'pages_per_visit' => $totals->visits ? round($totals->pageviews / $totals->visits, 2) : 0,
+            'duration' => round((float) $duration),
             'unconfirmed' => Tracker::model()::whereNull('confirmed_at')->whereBetween('started_at', [$this->period->from, $this->period->to])->count(),
         ];
     }
 
     /**
-     * Visits and visitors per day (or week)
+     * Per day (or week): visits, visitors, pageviews, pages_per_visit,
+     * duration (average seconds of the visits that saw more than one page)
      */
     public function series(): array
     {
@@ -65,6 +97,9 @@ class Stats
             'labels' => $this->period->buckets(),
             'visits' => $this->period->series($this->visits(), 'started_at'),
             'visitors' => $this->period->series($this->visits(), 'started_at', 'COUNT(DISTINCT visitor_id)'),
+            'pageviews' => $this->period->series($this->visits(), 'started_at', 'SUM(pageviews)'),
+            'pages_per_visit' => $this->period->series($this->visits(), 'started_at', 'AVG(pageviews)', 2),
+            'duration' => $this->period->series($this->timedVisits(), 'started_at', $this->averageDuration(), 0),
         ];
     }
 
