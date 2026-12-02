@@ -3,7 +3,7 @@
 namespace Helori\LaravelAnalytics;
 
 use Helori\LaravelAnalytics\Http\Middleware\TrackVisit;
-use Helori\LaravelAnalytics\Models\Visit;
+use Helori\LaravelAnalytics\Tracker;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\ServiceProvider;
@@ -39,7 +39,7 @@ class AnalyticsServiceProvider extends ServiceProvider
                 return;
             }
             // Visits older than the retention period
-            $schedule->command('model:prune', ['--model' => [Visit::class]])->daily()->at('04:30');
+            $schedule->command('model:prune', ['--model' => [Tracker::model()]])->daily()->at('04:30');
         });
     }
 }

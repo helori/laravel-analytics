@@ -11,6 +11,10 @@ return [
 
     'table' => 'analytics_visits',
 
+    // Model of a visit: a subclass of Helori\LaravelAnalytics\Models\Visit lets an app
+    // add its own columns and relations to the visits (see "Extending the visits" in the README)
+    'model' => Helori\LaravelAnalytics\Models\Visit::class,
+
     // Visits older than this are deleted every day (the CNIL allows 25 months at most
     // for audience measurement without consent)
     'retention_months' => env('ANALYTICS_RETENTION_MONTHS', 25),

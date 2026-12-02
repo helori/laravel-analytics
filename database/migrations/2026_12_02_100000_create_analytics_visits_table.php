@@ -19,7 +19,8 @@ return new class extends Migration
     {
         $table = config('analytics.table');
 
-        // An app that had its own table with this schema keeps it, and its data
+        // An app that had its own table with these columns keeps it, and its data (and its other
+        // columns). Later migrations only add columns to the configured table, when missing.
         if(Schema::connection($this->getConnection())->hasTable($table)){
             return;
         }

@@ -50,6 +50,7 @@ php artisan vendor:publish --tag=analytics-config
 |---|---|---|
 | `connection` | `ANALYTICS_DB_CONNECTION` | default connection |
 | `table` | | `analytics_visits` |
+| `model` | | `Helori\LaravelAnalytics\Models\Visit` |
 | `retention_months` | `ANALYTICS_RETENTION_MONTHS` | 25 |
 | `timeout_minutes` | | 30 |
 | `visit_cookie` | `ANALYTICS_VISIT_COOKIE` | `analytics_visit` |
@@ -67,6 +68,44 @@ import { configureAnalytics, confirmVisit } from '…/analytics.js';
 configureAnalytics({ visitCookie: 'my_visit', optOutCookie: 'my_no_stats', confirmUrl: '/visit' });
 confirmVisit();
 ```
+
+## Extending the visits
+
+An app can keep more about its visits (its own columns, relations) with a subclass of the visit model:
+
+```php
+// config/analytics.php
+'model' => App\Models\WebsiteVisit::class,
+
+class WebsiteVisit extends \Helori\LaravelAnalytics\Models\Visit
+{
+    // Added to the package's casts, not replacing them
+    protected function casts(): array
+    {
+        return ['user_id' => 'integer'];
+    }
+}
+```
+
+Tracking, confirmation, statistics, the API and the pruning all use it. To fill its columns, track the pages with your own middleware instead of `analytics`: `Tracker::track()` does what the `analytics` middleware does and returns the visit, or `null` when the page is not counted.
+
+```php
+public function handle(Request $request, Closure $next)
+{
+    $response = $next($request);
+
+    if($visit = Tracker::track($request, $response)){
+        $visit->user_id ??= $request->user()?->id;
+        $visit->save();
+    }
+
+    return $response;
+}
+```
+
+Set `exclude_authenticated` to `false` to count the logged-in users too.
+
+The table can be one the app already has, given by `table`: the package's migration leaves an existing table untouched, it must have the package's columns (see the migration) and may have more. Migrations of later versions only add columns to the configured table, and skip the ones it already has.
 
 ## In the app's dashboard
 

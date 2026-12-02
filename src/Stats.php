@@ -2,7 +2,6 @@
 
 namespace Helori\LaravelAnalytics;
 
-use Helori\LaravelAnalytics\Models\Visit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -36,7 +35,7 @@ class Stats
      */
     public function visits(): Builder
     {
-        return Visit::confirmed()->whereBetween('started_at', [$this->period->from, $this->period->to]);
+        return Tracker::model()::confirmed()->whereBetween('started_at', [$this->period->from, $this->period->to]);
     }
 
     /**
@@ -53,7 +52,7 @@ class Stats
             'visits' => (int) $totals->visits,
             'visitors' => (int) $totals->visitors,
             'pageviews' => (int) $totals->pageviews,
-            'unconfirmed' => Visit::whereNull('confirmed_at')->whereBetween('started_at', [$this->period->from, $this->period->to])->count(),
+            'unconfirmed' => Tracker::model()::whereNull('confirmed_at')->whereBetween('started_at', [$this->period->from, $this->period->to])->count(),
         ];
     }
 

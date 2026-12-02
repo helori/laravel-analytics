@@ -7,6 +7,7 @@ use DeviceDetector\DeviceDetector;
 use Helori\LaravelAnalytics\Models\Visit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A visit is delimited by its own cookie (30 minutes, extended on every page), not by
@@ -15,6 +16,16 @@ use Illuminate\Support\Str;
  */
 class Tracker
 {
+    /**
+     * Class of the visits (config analytics.model): Visit or a subclass
+     *
+     * @return class-string<Visit>
+     */
+    public static function model(): string
+    {
+        return config('analytics.model') ?: Visit::class;
+    }
+
     public static function visitCookie(): string
     {
         return config('analytics.visit_cookie');
@@ -44,7 +55,7 @@ class Tracker
         if(!$token || !Str::isUuid($token)){
             return null;
         }
-        return Visit::where('token', $token)
+        return self::model()::where('token', $token)
             ->where('last_seen_at', '>=', now()->subMinutes(self::timeoutMinutes()))
             ->first();
     }
@@ -66,7 +77,7 @@ class Tracker
 
         $referrerHost = self::referrerHost($request);
 
-        return Visit::create([
+        return self::model()::create([
             'token' => (string) Str::uuid(),
             'visitor_id' => hash('sha256', $request->ip().'|'.$userAgent.'|'.now()->toDateString().'|'.config('app.key')),
             'started_at' => now(),
@@ -77,6 +88,37 @@ class Tracker
             'source' => Str::limit((string) ($request->query('utm_source') ?: $request->query('ref') ?: self::sourceFromReferrer($referrerHost)), 100, '') ?: null,
             'campaign' => Str::limit((string) $request->query('utm_campaign'), 100, '') ?: null,
         ] + $device);
+    }
+
+    /**
+     * Records a page seen by a visitor: the current visit or a new one, extended and saved,
+     * and its cookie set on the response. Null when the page is not counted: not a GET
+     * answered 200, a visitor who refused, a logged-in user (config exclude_authenticated)
+     * or a bot. Used by the "analytics" middleware, and by an app's own middleware
+     * that adds its columns to the visit afterwards.
+     */
+    public static function track(Request $request, Response $response): ?Visit
+    {
+        if(!$request->isMethod('get') || $response->getStatusCode() !== 200 || self::optedOut($request)){
+            return null;
+        }
+        if(config('analytics.exclude_authenticated') && $request->user()){
+            return null;
+        }
+
+        $visit = self::visit($request);
+        if(!$visit){
+            return null;
+        }
+
+        $visit->last_seen_at = now();
+        $visit->pageviews++;
+        $visit->save();
+
+        // Readable by the page's JavaScript, which confirms the visit (resources/js/analytics.js)
+        $response->headers->setCookie(cookie(self::visitCookie(), $visit->token, self::timeoutMinutes(), httpOnly: false, sameSite: 'lax'));
+
+        return $visit;
     }
 
     /**
