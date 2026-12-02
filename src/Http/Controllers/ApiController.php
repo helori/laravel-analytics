@@ -17,7 +17,24 @@ class ApiController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
+        // Rankings to add, so that a dashboard needs a single request: ?breakdowns=source,entry_path&limit=5
+        $request->validate([
+            'breakdowns' => ['nullable', 'string'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $dimensions = $request->filled('breakdowns')
+            ? array_values(array_unique(array_map('trim', explode(',', $request->input('breakdowns')))))
+            : [];
+        $unknown = array_diff($dimensions, array_keys(Stats::DIMENSIONS));
+        if($unknown){
+            return response()->json([
+                'message' => 'Unknown dimensions: '.implode(', ', $unknown),
+                'dimensions' => array_keys(Stats::DIMENSIONS),
+            ], 422);
+        }
+
         $stats = new Stats($this->period($request));
+        $limit = (int) $request->input('limit', 10);
 
         return response()->json([
             'app' => [
@@ -29,7 +46,9 @@ class ApiController extends Controller
             ...$this->serializePeriod($stats->period),
             'totals' => $stats->totals(),
             'series' => $stats->series(),
-        ]);
+        ] + ($dimensions ? [
+            'breakdowns' => collect($dimensions)->mapWithKeys(fn($d) => [$d => $stats->breakdown($d, $limit)])->all(),
+        ] : []));
     }
 
     /**

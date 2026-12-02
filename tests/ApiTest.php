@@ -103,4 +103,20 @@ class ApiTest extends TestCase
     {
         $this->api('summary', ['from' => '2026-12-02', 'to' => '2026-12-01'])->assertStatus(422);
     }
+
+    public function test_summary_can_include_rankings(): void
+    {
+        $this->visit('2026-12-02 09:00', ['source' => 'google']);
+        $this->visit('2026-12-02 10:00', ['source' => 'google', 'entry_path' => '/a']);
+        $this->visit('2026-12-02 11:00', ['entry_path' => '/a']);
+
+        $this->api('summary', ['from' => '2026-12-02', 'to' => '2026-12-02', 'breakdowns' => 'source,entry_path', 'limit' => 1])
+            ->assertOk()
+            ->assertJsonPath('totals.visits', 3)
+            ->assertJsonPath('breakdowns.source', [['label' => 'google', 'count' => 2]])
+            ->assertJsonPath('breakdowns.entry_path', [['label' => '/a', 'count' => 2]]);
+
+        $this->api('summary')->assertJsonMissingPath('breakdowns');
+        $this->api('summary', ['breakdowns' => 'nope'])->assertUnprocessable();
+    }
 }

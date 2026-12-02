@@ -158,6 +158,8 @@ When it is not set, `MONITORING_TOKEN` is used: an app that also installs [helor
 
 `duration` is the average time, in seconds, from the first page of a visit to its last one, over the visits that saw more than one page: the time spent on the last page is unknown, so a one-page visit has no duration and would only pull the average towards 0.
 
+With `breakdowns=source,entry_path` (and `limit`, 10 by default), the answer also holds those rankings under `breakdowns`, as `/breakdown` gives them: a dashboard needs a single request.
+
 ### `GET /api/analytics/breakdown?dimension=source&limit=10`
 
 Plus `from` and `to`. Dimensions: `source` (falls back to the referring site), `referrer`, `campaign`, `entry_path`, `device`, `os`, `browser`. A `null` label means unknown (direct access for `source`).
