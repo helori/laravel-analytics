@@ -10,7 +10,7 @@ Route::post(config('analytics.confirm.path'), ConfirmVisitController::class)
     ->middleware((array) config('analytics.confirm.middleware'))
     ->name('analytics.confirm');
 
-// API read by the control tower
+// Token-protected API
 Route::prefix(config('analytics.api.prefix'))
     ->middleware(array_merge([AuthenticateToken::class], (array) config('analytics.api.middleware')))
     ->name('analytics.')

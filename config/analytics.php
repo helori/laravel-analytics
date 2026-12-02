@@ -46,8 +46,9 @@ return [
     |--------------------------------------------------------------------------
     | API
     |--------------------------------------------------------------------------
-    | Read by the control tower with the header "Authorization: Bearer <token>".
-    | Defaults to the monitoring token: one token per app for the tower.
+    | Read by a dashboard or another service with the header "Authorization: Bearer <token>".
+    | Falls back to MONITORING_TOKEN, so that an app also using
+    | helori/laravel-monitoring needs a single token for both APIs.
     | Without a token, the routes answer 404.
     */
     'api' => [
