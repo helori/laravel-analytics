@@ -3,7 +3,7 @@
 Privacy-friendly visit analytics for Laravel. No UI: build your own dashboard on `Stats`, or read the statistics from another service through a token-protected JSON API.
 
 - **No IP stored.** A visitor is a hash of the IP, the browser, the day and the app key: enough to count the distinct visitors of a day, not to identify anyone.
-- **Bots set aside.** Declared bots (DeviceDetector) are not recorded. The others seldom run JavaScript: a visit only counts once the page's script confirms it, and automated browsers (`navigator.webdriver`) don't confirm. Unconfirmed visits are reported apart.
+- **Bots set aside.** Declared bots (DeviceDetector) are not recorded. The others leave without a gesture: a visit only counts once the visitor interacts with the page (mouse move, touch or click, wheel, key), which the page's script reports, and automated browsers (`navigator.webdriver`) don't confirm. Unconfirmed visits are reported apart.
 - **Opt-out.** A refusal cookie set by the page, and the browser's Global Privacy Control (`Sec-GPC`), are respected. Logged-in users are not counted.
 - **Retention.** Visits older than 25 months are pruned every day (the CNIL's limit for audience measurement without consent).
 
@@ -36,7 +36,7 @@ import { confirmVisit } from '../../vendor/helori/laravel-analytics/resources/js
 confirmVisit();
 ```
 
-It posts to `/analytics/confirm` with the CSRF token of `<meta name="csrf-token">`. To let visitors refuse, use `setStatsRefused(true|false)` and `statsRefused()` from the same module.
+On the visitor's first gesture (the mouse or a pen moving, a touch or a click, the wheel, a key; only those made by the person, `event.isTrusted`), it posts to `/analytics/confirm` with the CSRF token of `<meta name="csrf-token">`, once per visit. Headless browsers that run the page's script without a gesture are not counted; neither is a person who leaves without touching anything. To confirm as soon as the script runs, as before 0.2, use `configureAnalytics({ confirmOn: 'load' })`. To let visitors refuse, use `setStatsRefused(true|false)` and `statsRefused()` from the same module.
 
 The package registers `model:prune` for the visits in the scheduler (daily, 04:30): the app's `schedule:run` cron must be running. Set `ANALYTICS_SCHEDULE=false` to schedule it yourself.
 
